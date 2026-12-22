@@ -4,7 +4,7 @@
     | |/ |/ / / _ \/ _  / /_/ // /  
     |__/|__/_/_//_/\_,_/\____/___/
     
-    v1.6.66  |  2026-12-22  |  Roblox UI Library for scripts
+    v1.6.66-gb.1  |  2026-12-22  |  Roblox UI Library for scripts
     
     Modified version of WindUI by Footagesus (Footages, .ftgs, oftgs)
     Original: https://github.com/Footagesus/WindUI
@@ -27364,7 +27364,7 @@ New=a.load'q'.New
 return[[
 {
     "name": "windui",
-    "version": "1.6.66",
+    "version": "1.6.66-gb.1",
     "main": "./dist/main.lua",
     "repository": "https://github.com/GB-Sigma/WindUI",
     "discord": "https://discord.gg/ftgs-development-hub-1300692552005189632",

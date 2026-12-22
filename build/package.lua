@@ -3,7 +3,7 @@
 return [[
 {
     "name": "windui",
-    "version": "1.6.66",
+    "version": "1.6.66-gb.1",
     "main": "./dist/main.lua",
     "repository": "https://github.com/GB-Sigma/WindUI",
     "discord": "https://discord.gg/ftgs-development-hub-1300692552005189632",
