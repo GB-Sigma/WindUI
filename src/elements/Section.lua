@@ -29,7 +29,7 @@ function Element:New(Config)
 
 		Elements = {},
 
-		Expandable = false,
+		Expandable = Config.Expandable or false,
 	}
 
 	local Icon
@@ -58,7 +58,7 @@ function Element:New(Config)
 	local ChevronIconFrame = New("Frame", {
 		Size = UDim2.new(0, Section.IconSize, 0, Section.IconSize),
 		BackgroundTransparency = 1,
-		Visible = false,
+		Visible = Section.Expandable,
 	}, {
 		New("ImageLabel", {
 			Size = UDim2.new(1, 0, 1, 0),
@@ -221,7 +221,7 @@ function Element:New(Config)
 		if Section.Opened then
 			Section:Open(true)
 		else
-			Section.Close(true)
+			Section:Close(true)
 		end
 	end)
 

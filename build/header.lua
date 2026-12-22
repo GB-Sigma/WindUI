@@ -6,10 +6,12 @@
     
     v{{VERSION}}  |  {{BUILD_DATE}}  |  {{DESCRIPTION}}
     
-    To view the source code, see the `src/` folder on the official GitHub repository.
+    Modified version of WindUI by Footagesus (Footages, .ftgs, oftgs)
+    Original: https://github.com/Footagesus/WindUI
+    Source:   {{REPOSITORY}}
     
-    Author: Footagesus (Footages, .ftgs, oftgs)
-    Github: {{REPOSITORY}}
     Discord: {{DISCORD}}
     License: {{LICENSE}}
+    Toast and ConfigManager contain code from Rayfield Gen2,
+    Copyright (c) 2026 Corridon Capital, MPL 2.0 (https://mozilla.org/MPL/2.0/)
 ]]

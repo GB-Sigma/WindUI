@@ -150,9 +150,14 @@ function DynamicShapeModule:New(Radius, Type, Properties, Children, IsButton, Is
 		return Wrapper
 	end
 
+	local AutoSquircle = false
+	local Suffix = ""
+
 	function Wrapper:SetType(NewType)
 		Wrapper.Type = NewType
 		local Shape = GetShape(NewType)
+		AutoSquircle = Shape.AutoChange ~= false and string.find(NewType, "Squircle") ~= nil
+		Suffix = string.find(NewType, "Outline") and "Outline" or string.find(NewType, "Glass") and "Glass" or ""
 		ImageLabel.Image = Shape.Image
 		ImageLabel.SliceCenter = Shape.Rect
 		Wrapper:SetRadius(Wrapper.Radius)
@@ -170,48 +175,34 @@ function DynamicShapeModule:New(Radius, Type, Properties, Children, IsButton, Is
 	Wrapper:SetRadius(Radius)
 	Wrapper:SetType(Type)
 
+	-- hot path: runs for every rounded frame on each size change
 	Creator.AddSignal(ImageLabel:GetPropertyChangedSignal("AbsoluteSize"), function()
-		local Shape = GetShape(Wrapper.Type)
-		if Shape.AutoChange == false then
+		if not AutoSquircle then
 			return
 		end
 
-		if string.find(Wrapper.Type, "Squircle") then
-			local Glass = string.find(Wrapper.Type, "Glass") and "Glass" or nil
-			local Outline = string.find(Wrapper.Type, "Outline") and "Outline" or nil
+		local size = ImageLabel.AbsoluteSize
+		local scale = Creator.UIScale
+		local X = math.round(size.X / scale)
+		local Y = math.round(size.Y / scale)
+		local shortest = math.min(X, Y)
 
-			local X = math.round(ImageLabel.AbsoluteSize.X / Creator.UIScale)
-			local Y = math.round(ImageLabel.AbsoluteSize.Y / Creator.UIScale)
+		local effectiveRadius = Wrapper.Radius ~= 0 and Wrapper.Radius or shortest / 2
+		local round = effectiveRadius / shortest >= DynamicShapeModule.Shapes.Squircle.Radius / 1024
 
-			local effectiveRadius = Wrapper.Radius ~= 0 and Wrapper.Radius or math.min(X, Y) / 2
-			local SquircleRatio = DynamicShapeModule.Shapes.Squircle.Radius / 1024
-			local RadiusRatio = effectiveRadius / math.min(X, Y)
+		local newType
+		if not round then
+			newType = "Squircle" .. Suffix
+		elseif X > Y then
+			newType = "SquircleH" .. Suffix
+		elseif X < Y then
+			newType = "SquircleV" .. Suffix
+		else
+			newType = "Circle" .. Suffix
+		end
 
-			local newType
-
-			if X > Y then
-				if RadiusRatio >= SquircleRatio then
-					newType = "SquircleH" .. (Outline or Glass or "")
-				else
-					newType = "Squircle" .. (Outline or Glass or "")
-				end
-			elseif X < Y then
-				if RadiusRatio >= SquircleRatio then
-					newType = "SquircleV" .. (Outline or Glass or "")
-				else
-					newType = "Squircle" .. (Outline or Glass or "")
-				end
-			else
-				if RadiusRatio >= SquircleRatio then
-					newType = "Circle" .. (Outline or Glass or "")
-				else
-					newType = "Squircle" .. (Outline or Glass or "")
-				end
-			end
-
-			if newType ~= Wrapper:GetType() then
-				Wrapper:SetType(newType)
-			end
+		if newType ~= Wrapper.Type then
+			Wrapper:SetType(newType)
 		end
 	end)
 

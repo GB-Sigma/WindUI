@@ -79,6 +79,14 @@ return function(Creator)
 		SliderIconFrom = "SliderIcon",
 		SliderIconTo = "SliderIcon",
 
+		PrioritySectionItem = "Text",
+		PrioritySectionItemTransparency = 0.95,
+		PrioritySectionItemActive = "Primary",
+		PrioritySectionTitle = "ElementTitle",
+		PrioritySectionDesc = "ElementDesc",
+		PrioritySectionGrip = "Icon",
+		PrioritySectionDropIndicator = "Primary",
+
 		ProgressBar = "Primary",
 		ProgressBarTrack = "Text",
 		ProgressBarTrackTransparency = 0.9,

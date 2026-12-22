@@ -34,7 +34,9 @@ return function(Config)
 		IconSize = Config.IconSize or 22,
 		IconThemed = Config.IconThemed,
 		IconRadius = Config.IconRadius or 0,
-		Folder = Config.Folder,
+		Folder = Config.Folder or (Config.Configuration and Config.Title) or nil,
+		Configuration = Config.Configuration,
+		WindUI = Config.WindUI,
 		Resizable = Config.Resizable ~= false,
 		Background = Config.Background,
 		BackgroundImageTransparency = Config.BackgroundImageTransparency or 0,
@@ -128,12 +130,6 @@ return function(Config)
 		end
 		if not isfolder("WindUI/" .. Window.Folder .. "/assets") then
 			makefolder("WindUI/" .. Window.Folder .. "/assets")
-		end
-		if not isfolder(Window.Folder) then
-			makefolder(Window.Folder)
-		end
-		if not isfolder(Window.Folder .. "/assets") then
-			makefolder(Window.Folder .. "/assets")
 		end
 	end
 
@@ -543,7 +539,7 @@ return function(Config)
 		IsVideoBG = true
 
 		if string.find(BGVideo, "http") then
-			local videoPath = (Window.Folder or "Temp") .. "/assets/." .. Creator.SanitizeFilename(BGVideo) .. ".webm"
+			local videoPath = "WindUI/" .. (Window.Folder or "Temp") .. "/assets/." .. Creator.SanitizeFilename(BGVideo) .. ".webm"
 			if not isfile(videoPath) then
 				local success, result = pcall(function()
 					-- local response = Creator.Request({
@@ -588,7 +584,8 @@ return function(Config)
 		})
 		BGImage:Play()
 	elseif BGHttpImage then
-		local imagePath = (Window.Folder or "Temp")
+		local imagePath = "WindUI/"
+			.. (Window.Folder or "Temp")
 			.. "/assets/."
 			.. Creator.SanitizeFilename(BGHttpImage)
 			.. GetImageExtension(BGHttpImage)
@@ -1673,6 +1670,25 @@ return function(Config)
 		Window:EditOpenButton(Window.OpenButton)
 	end
 
+	-- Invisible objects still get their layout updated. Hidden tabs live in this frame, outside of
+	-- Main, so opening, closing, dragging or resizing the window doesn't touch their elements.
+	Window.UIElements.HiddenTabs = New("Frame", {
+		Name = "HiddenTabs",
+		BackgroundTransparency = 1,
+		Visible = false,
+		Parent = Window.UIElements.Main.Parent,
+	})
+
+	local function ContentWidth()
+		return Window.UIElements.MainBar.AbsoluteSize.X / Config.WindUI.UIScale - Window.UIPadding
+	end
+
+	local function UpdateHiddenTabs()
+		Window.UIElements.HiddenTabs.Size =
+			UDim2.new(0, ContentWidth(), 0, Window.UIElements.MainBar.AbsoluteSize.Y / Config.WindUI.UIScale)
+	end
+	UpdateHiddenTabs()
+
 	local TabModuleMain = require("./Tab")
 	local SectionModule = require("./Section")
 	local TabModule = TabModuleMain.Init(Window, Config.WindUI, Config.WindUI.TooltipGui)
@@ -1999,12 +2015,73 @@ return function(Config)
 
 	local CurResizeInput = Config.WindUI.GenerateGUID()
 
+	local isResizing = false
+	local initialSize, initialInputPosition
+	local ResizeTarget
+	local ResizeStep
+	local ContentInterval = 1 / 20
+	local LastContentUpdate = 0
+
+	-- A width change re-lays out the whole tab, so while dragging it follows at a limited rate.
+	local function UpdateContentWidth()
+		local container = TabModule.SelectedTab and TabModule.Containers[TabModule.SelectedTab]
+		local now = os.clock()
+		if container and now - LastContentUpdate >= ContentInterval then
+			LastContentUpdate = now
+			container.Size = UDim2.new(0, ContentWidth(), 1, 0)
+		end
+	end
+
+	local function ReleaseContentWidth()
+		local container = TabModule.SelectedTab and TabModule.Containers[TabModule.SelectedTab]
+		if container then
+			container.Size = UDim2.new(1, 0, 1, 0)
+		end
+	end
+
+	local function StopResizeStep()
+		if ResizeStep then
+			ResizeStep:Disconnect()
+			ResizeStep = nil
+		end
+	end
+
+	local function StartResizeStep()
+		StopResizeStep()
+		ResizeStep = RunService.RenderStepped:Connect(function(dt)
+			local main = Window.UIElements.Main
+			if ResizeTarget and main then
+				local current = main.Size
+				local alpha = math.clamp(1 - math.exp(-dt * 40), 0, 1)
+				local x = current.X.Offset + (ResizeTarget.X.Offset - current.X.Offset) * alpha
+				local y = current.Y.Offset + (ResizeTarget.Y.Offset - current.Y.Offset) * alpha
+				if math.abs(ResizeTarget.X.Offset - x) < 0.5 then
+					x = ResizeTarget.X.Offset
+				end
+				if math.abs(ResizeTarget.Y.Offset - y) < 0.5 then
+					y = ResizeTarget.Y.Offset
+				end
+				local nextSize = UDim2.new(0, x, 0, y)
+				if nextSize ~= current then
+					main.Size = nextSize
+				end
+				UpdateContentWidth()
+				if not isResizing and nextSize == ResizeTarget then
+					StopResizeStep()
+					ReleaseContentWidth()
+				end
+			end
+		end)
+	end
+
 	local function startResizing(input)
 		if Window.CanResize then
 			isResizing = true
 			FullScreenIcon.Active = true
 			initialSize = Window.UIElements.Main.Size
 			initialInputPosition = input.Position
+			ResizeTarget = UDim2.new(0, initialSize.X.Offset, 0, initialSize.Y.Offset)
+			StartResizeStep()
 			--Tween(FullScreenIcon, 0.12, {ImageTransparency = .65}):Play()
 			--Tween(FullScreenIcon.ImageLabel, 0.12, {ImageTransparency = 0}):Play()
 			Tween(ResizeHandle.ImageLabel, 0.1, { ImageTransparency = 0.35 }):Play()
@@ -2059,10 +2136,7 @@ return function(Config)
 					math.clamp(newSize.Y.Offset, Window.MinSize.Y, Window.MaxSize.Y)
 				)
 
-				Tween(Window.UIElements.Main, 0.08, {
-					Size = newSize,
-				}, Enum.EasingStyle.Quad, Enum.EasingDirection.Out):Play()
-
+				ResizeTarget = newSize
 				Window.Size = newSize
 			end
 		end

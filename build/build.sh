@@ -17,7 +17,7 @@ R='\033[0m'
 } > build/package.lua
 
 if [ "$MODE" = "dev" ]; then
-    INPUT=${2:-"./main.lua"}
+    INPUT=${2:-"./main.client.lua"}
     PREFIX="${D}[ DEV ]${R}"
 else
     INPUT="src/Init.lua"

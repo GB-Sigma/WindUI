@@ -136,16 +136,51 @@ function Creator.Init(WindUITable)
 	DynamicShapeModule:Init(Creator)
 end
 
+local SignalsSinceCompact = 0
 function Creator.AddSignal(Signal, Function)
 	local conn = Signal:Connect(Function)
 	table.insert(Creator.Signals, conn)
+
+	-- drop connections of destroyed instances from time to time
+	SignalsSinceCompact = SignalsSinceCompact + 1
+	if SignalsSinceCompact >= 500 then
+		SignalsSinceCompact = 0
+		local alive = {}
+		for _, connection in ipairs(Creator.Signals) do
+			if connection.Connected then
+				table.insert(alive, connection)
+			end
+		end
+		Creator.Signals = alive
+	end
+
 	return conn
 end
 
 function Creator.DisconnectAll()
-	for idx, signal in next, Creator.Signals do
-		local Connection = table.remove(Creator.Signals, idx)
-		Connection:Disconnect()
+	local signals = Creator.Signals
+	Creator.Signals = {}
+	for _, connection in ipairs(signals) do
+		pcall(function()
+			connection:Disconnect()
+		end)
+	end
+end
+
+local Tracked = setmetatable({}, { __mode = "k" })
+local function TrackDestroy(Object)
+	if Tracked[Object] then
+		return
+	end
+	Tracked[Object] = true
+	local ok = pcall(function()
+		Object.Destroying:Once(function()
+			Creator.Objects[Object] = nil
+			Creator.FontObjects[Object] = nil
+		end)
+	end)
+	if not ok then
+		Tracked[Object] = nil
 	end
 end
 
@@ -223,14 +258,21 @@ function Creator.SetTheme(Theme)
 end
 
 function Creator.AddFontObject(Object)
-	table.insert(Creator.FontObjects, Object)
-	Creator.UpdateFont(Creator.Font)
+	Creator.FontObjects[Object] = true
+	TrackDestroy(Object)
+	local face = Object.FontFace
+	if face and face.Family ~= Creator.Font then
+		Object.FontFace = Font.new(Creator.Font, face.Weight, face.Style)
+	end
 end
 
 function Creator.UpdateFont(FontId)
 	Creator.Font = FontId
-	for _, Obj in next, Creator.FontObjects do
-		Obj.FontFace = Font.new(FontId, Obj.FontFace.Weight, Obj.FontFace.Style)
+	for Obj in next, Creator.FontObjects do
+		local face = Obj.FontFace
+		if face.Family ~= FontId then
+			Obj.FontFace = Font.new(FontId, face.Weight, face.Style)
+		end
 	end
 end
 
@@ -316,6 +358,7 @@ function Creator.AddThemeObject(Object, Properties, skipUpdate)
 		end
 	else
 		Creator.Objects[Object] = { Object = Object, Properties = Properties }
+		TrackDestroy(Object)
 	end
 
 	if not skipUpdate then
@@ -790,15 +833,18 @@ function Creator.Image(Img, Name, Corner, Folder, Type, IsThemeTag, Themed, Them
 		local FileName = "WindUI/" .. Folder .. "/assets/." .. Type .. "-" .. Name .. ".png"
 		local success, response = pcall(function()
 			task.spawn(function()
-				local response = Creator.Request
-						and Creator.Request({
-							Url = Img,
-							Method = "GET",
-						}).Body
-					or {}
+				local cached = isfile and pcall(isfile, FileName) and isfile(FileName)
+				if not cached then
+					local response = Creator.Request
+							and Creator.Request({
+								Url = Img,
+								Method = "GET",
+							}).Body
+						or {}
 
-				if not RunService:IsStudio() and writefile then
-					writefile(FileName, response)
+					if not RunService:IsStudio() and writefile then
+						writefile(FileName, response)
+					end
 				end
 				--ImageFrame.ImageLabel.Image = getcustomasset(FileName)
 

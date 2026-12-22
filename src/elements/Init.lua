@@ -18,6 +18,7 @@ return {
 		HStack = require("./HStack"),
 		VStack = require("./VStack"),
 		Viewport = require("./Viewport"),
+		PrioritySection = require("./PrioritySection"),
 		--Video       = require("./Video"),
 	},
 	Load = function(tbl, Container, Elements, Window, WindUI, OnElementCreateFunction, ElementsModule, UIScale, Tab)
@@ -35,39 +36,110 @@ return {
 				config.UIScale = UIScale
 				config.ElementsModule = ElementsModule
 
+				local ConfigManager = Window.ConfigManager
+				local persistable = ConfigManager and ConfigManager.Parser[name] ~= nil
+				local autoConfig = persistable and Window.Configuration ~= nil
+
+				if config.ForgetState then
+					config.Flag = nil
+				elseif
+					persistable
+					and typeof(config.Flag) ~= "string"
+					and autoConfig
+					and typeof(config.Title) == "string"
+					and config.Title ~= ""
+					-- a Dropdown without Callback is a Menu: it never holds a value
+					and (name ~= "Dropdown" or config.Callback)
+				then
+					config.Flag = ConfigManager:DeriveFlag(config.Title)
+				end
+
+				if persistable and typeof(config.Flag) == "string" and config.Flag ~= "" then
+					Window.PendingFlags = Window.PendingFlags or {}
+					if Window.PendingFlags[config.Flag] then
+						local base, n = config.Flag, 2
+						while Window.PendingFlags[base .. n] do
+							n = n + 1
+						end
+						warn(
+							"[ WindUI ] Duplicate Flag '"
+								.. base
+								.. "', saving this one as '"
+								.. base
+								.. n
+								.. "'. Set a unique Flag to keep it stable across sessions."
+						)
+						config.Flag = base .. n
+					end
+				end
+
+				local seeded = false
+				if
+					persistable
+					and typeof(config.Flag) == "string"
+					and (name == "Input" or name == "Dropdown")
+				then
+					seeded = ConfigManager:Seed(config.Flag, name, config)
+				end
+
+				-- Keybind reports through OnChange below.
+				local persistTarget
+				if
+					autoConfig
+					and typeof(config.Flag) == "string"
+					and name ~= "Keybind"
+					and (name ~= "Dropdown" or config.Callback)
+				then
+					local userCallback = config.Callback
+					config.Callback = function(...)
+						local ok, err
+						if userCallback then
+							ok, err = pcall(userCallback, ...)
+						else
+							ok = true
+						end
+						if persistTarget then
+							ConfigManager:Persist(persistTarget)
+						end
+						if not ok then
+							error(err, 0)
+						end
+					end
+				end
+
 				local _elementInstance, content = module:New(config)
 
-				if config.Flag and typeof(config.Flag) == "string" then
+				if config.Flag and typeof(config.Flag) == "string" and persistable then
+					local flag = config.Flag
+					content.Flag = flag
+					persistTarget = content
+					if seeded then
+						content.__seededPath = Window._loadedConfigPath
+					end
+
+					Window.PendingFlags = Window.PendingFlags or {}
+					Window.PendingFlags[flag] = content
+
 					if Window.CurrentConfig then
-						Window.CurrentConfig:Register(config.Flag, content)
+						Window.CurrentConfig:Register(flag, content)
+					end
 
-						if Window.PendingConfigData and Window.PendingConfigData[config.Flag] then
-							local data = Window.PendingConfigData[config.Flag]
-
-							local ConfigManager = Window.ConfigManager
-							if ConfigManager.Parser[data.__type] then
-								task.defer(function()
-									local success, err = pcall(function()
-										ConfigManager.Parser[data.__type].Load(content, data)
-									end)
-
-									if success then
-										Window.PendingConfigData[config.Flag] = nil
-									else
-										warn(
-											"[ WindUI ] Failed to apply pending config for '"
-												.. config.Flag
-												.. "': "
-												.. tostring(err)
-										)
-									end
-								end)
+					if autoConfig then
+						if name == "Colorpicker" then
+							-- Update/Set don't run the Callback; hook them so AutoSave sees programmatic changes
+							local originalUpdate = content.Update
+							content.Update = function(self, ...)
+								originalUpdate(self, ...)
+								ConfigManager:Persist(content)
+							end
+						elseif name == "Keybind" then
+							content.OnChange = function()
+								ConfigManager:Persist(content)
 							end
 						end
-					else
-						Window.PendingFlags = Window.PendingFlags or {}
-						Window.PendingFlags[config.Flag] = content
 					end
+
+					ConfigManager:RestoreLate(flag, content)
 				end
 
 				local frame
@@ -96,16 +168,28 @@ return {
 						frame:Highlight()
 					end
 					function content:Destroy()
+						if content.Flag and ConfigManager then
+							ConfigManager:Unregister(content.Flag, content)
+						end
 						frame:Destroy()
 
-						table.remove(Window.AllElements, config.GlobalIndex)
-						table.remove(tbl.Elements, config.Index)
-						table.remove(Tab.Elements, config.Index)
+						-- by identity: indexes go stale, and Tab.Elements can be tbl.Elements
+						local function removeFrom(list)
+							local at = list and table.find(list, content)
+							if at then
+								table.remove(list, at)
+							end
+						end
+						removeFrom(Window.AllElements)
+						removeFrom(tbl.Elements)
+						if Tab and Tab.Elements ~= tbl.Elements then
+							removeFrom(Tab.Elements)
+						end
 						tbl:UpdateAllElementShapes(tbl)
 					end
 				end
 
-				Window.AllElements[config.Index] = content
+				Window.AllElements[config.GlobalIndex] = content
 				tbl.Elements[config.Index] = content
 				if Tab then
 					Tab.Elements[config.Index] = content

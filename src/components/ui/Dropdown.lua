@@ -114,9 +114,12 @@ function DropdownMenu.New(Config, Dropdown, Element, Type)
 		end
 	end
 
-	function UpdatePosition()
+	local function UpdatePosition()
 		local button = Dropdown.UIElements.Dropdown or Dropdown.DropdownFrame.UIElements.Main
 		local menu = Dropdown.UIElements.MenuCanvas
+		if not menu.Visible then
+			return
+		end
 
 		local availableSpaceBelow = Camera.ViewportSize.Y
 			- (button.AbsolutePosition.Y + button.AbsoluteSize.Y)
@@ -196,6 +199,73 @@ function DropdownMenu.New(Config, Dropdown, Element, Type)
 		end
 	end
 
+	local function NameOf(value)
+		return typeof(value) == "table" and value.Title or value
+	end
+
+	local function NormalizeValue()
+		if Dropdown.Multi and typeof(Dropdown.Value) == "string" then
+			for _, i in next, Dropdown.Values do
+				if NameOf(i) == Dropdown.Value then
+					Dropdown.Value = { i }
+					return
+				end
+			end
+		end
+	end
+
+	local function IsSelected(name)
+		if Dropdown.Multi then
+			if typeof(Dropdown.Value) == "table" then
+				for _, item in ipairs(Dropdown.Value) do
+					if NameOf(item) == name then
+						return true
+					end
+				end
+			end
+			return false
+		end
+		return NameOf(Dropdown.Value) == name
+	end
+
+	local function PaintTab(TabMain, selected, animate)
+		if TabMain.Selected == selected and TabMain.Painted then
+			return
+		end
+		TabMain.Selected = selected
+		TabMain.Painted = true
+		if TabMain.Locked then
+			return
+		end
+		local item = TabMain.UIElements.TabItem
+		local on = selected
+		local props = {
+			{ item, "ImageTransparency", on and TabBackgroundTransparency or 1 },
+			{ item.Frame.Title.TextLabel, "TextTransparency", on and 0 or (Type == "Dropdown" and 0.4 or 0.05) },
+		}
+		if TabMain.UIElements.TabIcon then
+			table.insert(props, {
+				TabMain.UIElements.TabIcon.ImageLabel,
+				"ImageTransparency",
+				on and 0 or (Type == "Dropdown" and 0.2 or 0),
+			})
+		end
+		for _, p in ipairs(props) do
+			if animate and item.Parent and Dropdown.UIElements.MenuCanvas.Visible then
+				Tween(p[1], 0.1, { [p[2]] = p[3] }):Play()
+			else
+				p[1][p[2]] = p[3]
+			end
+		end
+	end
+
+	local function PaintSelection(animate)
+		NormalizeValue()
+		for _, TabMain in next, Dropdown.Tabs do
+			PaintTab(TabMain, IsSelected(TabMain.Name), animate)
+		end
+	end
+
 	function DropdownModule:LockValues(lockedItems)
 		if not lockedItems then
 			return
@@ -255,10 +325,44 @@ function DropdownMenu.New(Config, Dropdown, Element, Type)
 		end
 	end
 
+	local LastSignature
+	local function Signature(Values)
+		local parts = {}
+		for Index, Tab in next, Values do
+			if typeof(Tab) == "table" then
+				parts[#parts + 1] = table.concat({
+					tostring(Index),
+					tostring(Tab.Type),
+					tostring(Tab.Title),
+					tostring(Tab.Desc),
+					tostring(Tab.Icon),
+					tostring(Tab.IconSize),
+					tostring(Tab.Locked),
+				}, "\1")
+			else
+				parts[#parts + 1] = tostring(Index) .. "\1" .. tostring(Tab)
+			end
+		end
+		return table.concat(parts, "\2")
+	end
+
 	function DropdownModule:Refresh(Values)
 		if Config.Window.Destroyed then
 			return
 		end
+
+		-- same items: only the selection can have changed
+		local signature = Signature(Values or {})
+		if signature == LastSignature and next(Dropdown.Tabs) ~= nil then
+			Dropdown.Values = Values
+			for Index, TabMain in next, Dropdown.Tabs do
+				TabMain.Original = Values[Index]
+			end
+			PaintSelection(false)
+			Callback()
+			return
+		end
+		LastSignature = signature
 
 		for _, Elementt in next, Dropdown.UIElements.Menu.Frame.ScrollingFrame:GetChildren() do
 			if not Elementt:IsA("UIListLayout") then
@@ -267,6 +371,8 @@ function DropdownMenu.New(Config, Dropdown, Element, Type)
 		end
 
 		Dropdown.Tabs = {}
+		Dropdown.Values = Values
+		NormalizeValue()
 
 		if Dropdown.SearchBarEnabled then
 			if not SearchLabel then
@@ -277,9 +383,9 @@ function DropdownMenu.New(Config, Dropdown, Element, Type)
 						else
 							tab.UIElements.TabItem.Visible = false
 						end
-						RecalculateListSize()
-						RecalculateCanvasSize()
 					end
+					RecalculateListSize()
+					RecalculateCanvasSize()
 				end, true)
 				SearchLabel.Size = UDim2.new(1, 0, 0, Element.SearchBarHeight)
 				SearchLabel.Position = UDim2.new(0, 0, 0, 0)
@@ -419,49 +525,9 @@ function DropdownMenu.New(Config, Dropdown, Element, Type)
 					end
 				end
 
-				if Dropdown.Multi and typeof(Dropdown.Value) == "string" then
-					for _, i in next, Dropdown.Values do
-						if typeof(i) == "table" then
-							if i.Title == Dropdown.Value then
-								Dropdown.Value = { i }
-							end
-						else
-							if i == Dropdown.Value then
-								Dropdown.Value = { Dropdown.Value }
-							end
-						end
-					end
-				end
-
-				if Dropdown.Multi then
-					local found = false
-					if typeof(Dropdown.Value) == "table" then
-						for _, item in ipairs(Dropdown.Value) do
-							local itemName = typeof(item) == "table" and item.Title or item
-							if itemName == TabMain.Name then
-								found = true
-								break
-							end
-						end
-					end
-					TabMain.Selected = found
-				else
-					local currentValue = typeof(Dropdown.Value) == "table" and Dropdown.Value.Title or Dropdown.Value
-					TabMain.Selected = currentValue == TabMain.Name
-				end
-
-				if TabMain.Selected and not TabMain.Locked then
-					TabMain.UIElements.TabItem.ImageTransparency = TabBackgroundTransparency
-					--TabMain.UIElements.TabItem.Highlight.ImageTransparency = 0.75
-					TabMain.UIElements.TabItem.Frame.Title.TextLabel.TextTransparency = 0
-					if TabMain.UIElements.TabIcon then
-						TabMain.UIElements.TabIcon.ImageLabel.ImageTransparency = 0
-					end
-				end
+				PaintTab(TabMain, IsSelected(TabMain.Name), false)
 
 				Dropdown.Tabs[Index] = TabMain
-
-				DropdownModule:Display()
 
 				if Type == "Dropdown" then
 					Creator.AddSignal(TabMain.UIElements.TabItem.MouseButton1Click, function()
@@ -470,60 +536,27 @@ function DropdownMenu.New(Config, Dropdown, Element, Type)
 						end
 
 						if Dropdown.Multi then
+							if typeof(Dropdown.Value) ~= "table" then
+								Dropdown.Value = {}
+							end
 							if not TabMain.Selected then
-								TabMain.Selected = true
-								Tween(
-									TabMain.UIElements.TabItem,
-									0.1,
-									{ ImageTransparency = TabBackgroundTransparency }
-								):Play()
-								--Tween(TabMain.UIElements.TabItem.Highlight, 0.1, { ImageTransparency = 0.75 }):Play()
-								Tween(TabMain.UIElements.TabItem.Frame.Title.TextLabel, 0.1, { TextTransparency = 0 }):Play()
-								if TabMain.UIElements.TabIcon then
-									Tween(TabMain.UIElements.TabIcon.ImageLabel, 0.1, { ImageTransparency = 0 }):Play()
-								end
 								table.insert(Dropdown.Value, TabMain.Original)
+								PaintTab(TabMain, true, true)
 							else
 								if not Dropdown.AllowNone and #Dropdown.Value == 1 then
 									return
 								end
-								TabMain.Selected = false
-								Tween(TabMain.UIElements.TabItem, 0.1, { ImageTransparency = 1 }):Play()
-								--Tween(TabMain.UIElements.TabItem.Highlight, 0.1, { ImageTransparency = 1 }):Play()
-								Tween(TabMain.UIElements.TabItem.Frame.Title.TextLabel, 0.1, { TextTransparency = 0.4 }):Play()
-								if TabMain.UIElements.TabIcon then
-									Tween(TabMain.UIElements.TabIcon.ImageLabel, 0.1, { ImageTransparency = 0.2 }):Play()
-								end
-
 								for i, v in next, Dropdown.Value do
-									if typeof(v) == "table" and (v.Title == TabMain.Name) or (v == TabMain.Name) then
+									if NameOf(v) == TabMain.Name then
 										table.remove(Dropdown.Value, i)
 										break
 									end
 								end
+								PaintTab(TabMain, false, true)
 							end
 						else
-							for Index, TabPisun in next, Dropdown.Tabs do
-								Tween(TabPisun.UIElements.TabItem, 0.1, { ImageTransparency = 1 }):Play()
-								--Tween(TabPisun.UIElements.TabItem.Highlight, 0.1, { ImageTransparency = 1 }):Play()
-								Tween(
-									TabPisun.UIElements.TabItem.Frame.Title.TextLabel,
-									0.1,
-									{ TextTransparency = 0.4 }
-								):Play()
-								if TabPisun.UIElements.TabIcon then
-									Tween(TabPisun.UIElements.TabIcon.ImageLabel, 0.1, { ImageTransparency = 0.2 }):Play()
-								end
-								TabPisun.Selected = false
-							end
-							TabMain.Selected = true
-							Tween(TabMain.UIElements.TabItem, 0.1, { ImageTransparency = TabBackgroundTransparency }):Play()
-							--Tween(TabMain.UIElements.TabItem.Highlight, 0.1, { ImageTransparency = 0.75 }):Play()
-							Tween(TabMain.UIElements.TabItem.Frame.Title.TextLabel, 0.1, { TextTransparency = 0 }):Play()
-							if TabMain.UIElements.TabIcon then
-								Tween(TabMain.UIElements.TabIcon.ImageLabel, 0.1, { ImageTransparency = 0 }):Play()
-							end
 							Dropdown.Value = TabMain.Original
+							PaintSelection(true)
 						end
 						Callback()
 					end)
@@ -540,12 +573,10 @@ function DropdownMenu.New(Config, Dropdown, Element, Type)
 						if Dropdown.Locked or TabMain.Locked then
 							return
 						end
-						Callback(Tab.Callback or function() end)
+						local original = TabMain.Original
+						Callback(typeof(original) == "table" and original.Callback or function() end)
 					end)
 				end
-
-				RecalculateCanvasSize()
-				RecalculateListSize()
 			else
 				require("../../elements/Divider"):New({ Parent = Dropdown.UIElements.Menu.Frame.ScrollingFrame })
 			end
@@ -559,6 +590,9 @@ function DropdownMenu.New(Config, Dropdown, Element, Type)
 		--         end
 		--     end
 		-- end
+
+		RecalculateCanvasSize()
+		RecalculateListSize()
 
 		Dropdown.UIElements.MenuCanvas.Size = UDim2.new(
 			0,
@@ -574,6 +608,9 @@ function DropdownMenu.New(Config, Dropdown, Element, Type)
 	DropdownModule:Refresh(Dropdown.Values)
 
 	function DropdownModule:Select(Items)
+		if Config.Window.Destroyed then
+			return
+		end
 		if Items then
 			Dropdown.Value = Items
 		else
@@ -583,7 +620,8 @@ function DropdownMenu.New(Config, Dropdown, Element, Type)
 				Dropdown.Value = nil
 			end
 		end
-		DropdownModule:Refresh(Dropdown.Values)
+		PaintSelection(true)
+		Callback()
 	end
 
 	RecalculateListSize()

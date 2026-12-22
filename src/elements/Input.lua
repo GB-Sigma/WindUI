@@ -7,6 +7,35 @@ local Element = {
 	UIPadding = 8,
 }
 
+local function FilterNumeric(text)
+	text = tostring(text or "")
+	local negative = text:sub(1, 1) == "-"
+	text = text:gsub("[^%d%.]", "")
+
+	local firstDot = text:find(".", 1, true)
+	if firstDot then
+		local decimals = text:sub(firstDot + 1):gsub("%.", "")
+		text = text:sub(1, firstDot) .. decimals
+	end
+
+	return (negative and "-" or "") .. text
+end
+
+local function IsNumericText(text)
+	return text:match("^%-?%d*%.?%d*$") ~= nil
+end
+
+local function ResolveNumeric(text, default)
+	text = tostring(text or "")
+	if IsNumericText(text) then
+		return text
+	end
+	if tonumber(default) ~= nil then
+		return tostring(default)
+	end
+	return FilterNumeric(text)
+end
+
 local CreateButton = require("../components/ui/Button").New
 local CreateInput = require("../components/ui/Input").New
 
@@ -21,6 +50,8 @@ function Element:New(Config)
 		InputIcon = Config.InputIcon or false,
 		Placeholder = Config.Placeholder or "Enter Text...",
 		Value = Config.Value or "",
+		Numeric = Config.Numeric or false,
+		Default = tostring(Config.OriginalValue ~= nil and Config.OriginalValue or Config.Value or ""),
 		Callback = Config.Callback or function() end,
 		ClearTextOnFocus = Config.ClearTextOnFocus or false,
 		UIElements = {},
@@ -83,6 +114,15 @@ function Element:New(Config)
 
 	function Input:Set(v, IsUserInput)
 		if CanCallback then
+			if Input.Numeric then
+				local resolved = ResolveNumeric(v, Input.Default)
+				if IsUserInput and resolved ~= v then
+					InputComponent.Frame.Frame.TextBox.Text = resolved
+					return
+				end
+				v = resolved
+			end
+
 			Input.Value = v
 			Creator.SafeCallback(Input.Callback, v)
 

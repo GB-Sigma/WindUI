@@ -105,6 +105,9 @@ function Element:New(Config)
 		local normalizedValue = NormalizeKeyCode(v)
 		Keybind.Value = normalizedValue
 		Keybind.UIElements.Keybind.Frame.Frame.TextLabel.Text = normalizedValue
+		if Keybind.OnChange then
+			Keybind.OnChange(normalizedValue)
+		end
 	end
 
 	if Keybind.Locked then
@@ -161,6 +164,9 @@ function Element:New(Config)
 
 							Keybind.UIElements.Keybind.Frame.Frame.TextLabel.Text = Key
 							Keybind.Value = Key
+							if Keybind.OnChange then
+								Keybind.OnChange(Key)
+							end
 
 							Event:Disconnect()
 							EndedEvent:Disconnect()

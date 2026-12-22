@@ -4,6 +4,7 @@ local WindUI = {
 	Creator = require("./modules/Creator"),
 	LocalizationModule = require("./modules/Localization"),
 	NotificationModule = require("./components/Notification"),
+	ToastModule = require("./components/Toast"),
 	Themes = nil,
 	Transparent = false,
 
@@ -181,6 +182,12 @@ function WindUI:SetNotificationLower(Val)
 	Holder.SetLower(Val)
 end
 
+WindUI.ToastModule.Init(WindUI.NotificationGui)
+
+function WindUI:Toast(Config)
+	return WindUI.ToastModule.New(Config)
+end
+
 function WindUI:SetFont(FontId)
 	Creator.UpdateFont(FontId)
 end
@@ -309,10 +316,9 @@ function WindUI:CreateWindow(Config)
 		if not isfolder("WindUI") then
 			makefolder("WindUI")
 		end
-		if Config.Folder then
-			makefolder(Config.Folder)
-		else
-			makefolder(Config.Title)
+		local folderPath = "WindUI/" .. (Config.Folder or Config.Title)
+		if not isfolder(folderPath) then
+			makefolder(folderPath)
 		end
 	end
 
@@ -347,7 +353,20 @@ function WindUI:CreateWindow(Config)
 			end)
 		end
 
-		local keyPath = (Config.Folder or "Temp") .. "/" .. Filename .. ".key"
+		local keyDir = "WindUI/" .. (Config.Folder or "Temp")
+		local keyPath = keyDir .. "/" .. Filename .. ".key"
+		if writefile and isfile and isfolder then
+			if not isfolder(keyDir) then
+				makefolder(keyDir)
+			end
+			-- keys used to be saved outside of WindUI/
+			local legacyKeyPath = (Config.Folder or "Temp") .. "/" .. Filename .. ".key"
+			if not isfile(keyPath) and isfile(legacyKeyPath) then
+				pcall(function()
+					writefile(keyPath, readfile(legacyKeyPath))
+				end)
+			end
+		end
 
 		if Config.KeySystem.KeyValidator then
 			if Config.KeySystem.SaveKey and isfile(keyPath) then

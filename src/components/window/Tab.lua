@@ -283,7 +283,7 @@ function TabModule.New(Config, UIScale)
 		Size = UDim2.new(1, 0, 1, 0),
 		BackgroundTransparency = 1,
 		Visible = false,
-		Parent = Window.UIElements.MainBar,
+		Parent = Window.UIElements.HiddenTabs,
 		ZIndex = 5,
 	}, {
 		Tab.UIElements.ContainerFrame,
@@ -577,6 +577,14 @@ function TabModule.New(Config, UIScale)
 	return Tab
 end
 
+local function HideContainer(Container)
+	Container.Visible = false
+	if Container.Parent ~= Window.UIElements.HiddenTabs then
+		Container.Size = UDim2.new(0, Container.AbsoluteSize.X / WindUI.UIScale, 1, 0)
+		Container.Parent = Window.UIElements.HiddenTabs
+	end
+end
+
 function TabModule:OnChange(func)
 	TabModule.OnChangeFunc = func
 end
@@ -626,15 +634,20 @@ function TabModule:SelectTab(TabIndex)
 		TabModule.Tabs[TabIndex].Selected = true
 
 		task.spawn(function()
+			local Selected = TabModule.Containers[TabIndex]
 			for _, ContainerObject in next, TabModule.Containers do
-				ContainerObject.AnchorPoint = Vector2.new(0, 0.05)
-				ContainerObject.Visible = false
+				if ContainerObject ~= Selected then
+					HideContainer(ContainerObject)
+				end
 			end
-			TabModule.Containers[TabIndex].Visible = true
+			Selected.AnchorPoint = Vector2.new(0, 0.05)
+			Selected.Size = UDim2.new(1, 0, 1, 0)
+			Selected.Parent = Window.UIElements.MainBar
+			Selected.Visible = true
 			local TweenService = game:GetService("TweenService")
 
 			local tweenInfo = TweenInfo.new(0.15, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
-			local tween = TweenService:Create(TabModule.Containers[TabIndex], tweenInfo, {
+			local tween = TweenService:Create(Selected, tweenInfo, {
 				AnchorPoint = Vector2.new(0, 0),
 			})
 			tween:Play()

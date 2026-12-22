@@ -25,7 +25,7 @@ do
 			WindUI = require(cloneref(ReplicatedStorage:WaitForChild("WindUI"):WaitForChild("Init")))
 		else
 			WindUI =
-				loadstring(game:HttpGet("https://raw.githubusercontent.com/Footagesus/WindUI/main/dist/main.lua"))()
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/GB-Sigma/WindUI/main/dist/main.lua"))()
 		end
 	end
 end
@@ -777,6 +777,72 @@ do
 	})
 end
 
+-- */  PrioritySection Tab  /* --
+do
+	local PriorityTab = ElementsSection:Tab({
+		Title = "PrioritySection",
+		Icon = "lucide:list-ordered",
+		IconColor = Purple,
+		IconShape = "Square",
+		Border = true,
+	})
+
+	PriorityTab:Section({
+		Title = "Sorted by priority (highest first). Drag the grip or type a number.",
+		TextSize = 14,
+	})
+
+	local Priorities = PriorityTab:PrioritySection({
+		Title = "Task priorities",
+		Desc = "Toasts on",
+		Opened = true,
+		Min = 0,
+		Max = 999,
+		Toast = true,
+		Items = {
+			{ Title = "Fix login bug", Priority = 100 },
+			{ Title = "Write docs", Desc = "README + changelog", Priority = 40 },
+			{ Title = "Refactor themes", Priority = 30 },
+			{ Title = "Someday", Priority = 0 }, -- 0 can be shared
+			{ Title = "Clean up assets", Priority = 1 },
+		},
+		Callback = function(items)
+			for i, item in ipairs(items) do
+				print(i, item.Title, item.Priority)
+			end
+		end,
+		OnPriorityChanged = function(item, old, new, source)
+			print(item.Title, old, "->", new, "(" .. source .. ")")
+		end,
+	})
+
+	PriorityTab:Toggle({
+		Title = "Toasts",
+		Desc = "Turns the toasts on/off",
+		Value = true,
+		Callback = function(state)
+			Priorities:SetToast(state)
+			Priorities:SetDesc(state and "Toasts on" or "Toasts off")
+		end,
+	})
+
+	PriorityTab:Button({
+		Title = "Add item",
+		Callback = function()
+			Priorities:AddItem({ Title = "New task " .. (#Priorities:GetItems() + 1), Priority = 50 })
+		end,
+	})
+
+	PriorityTab:Space()
+
+	PriorityTab:PrioritySection({
+		Title = "Silent list",
+		Desc = "Toast = false",
+		Toast = false,
+		Items = { "Alpha", "Bravo", "Charlie" }, -- strings work too (priority = Min)
+	})
+end
+
 -- */  Dropdown Tab  /* --
 do
 	local DropdownTab = ElementsSection:Tab({
@@ -1022,7 +1088,7 @@ if not RunService:IsStudio() and writefile and printidentity() then
 		})
 
 		ConfigElementsTab:Toggle({
-			Flag = "ToggleTest",
+			Flag = "ToggleTest2",
 			Title = "Toggle",
 			Desc = "Toggle Description",
 			--Icon = "house",
