@@ -125,7 +125,7 @@ function Element:New(Config)
 				--task.wait(0.2)
 
 				local Event
-				Event = UserInputService.InputBegan:Connect(function(Input)
+				Event = Creator.AddSignal(UserInputService.InputBegan, function(Input)
 					local Key
 
 					if Input.UserInputType == Enum.UserInputType.Keyboard then
@@ -151,7 +151,7 @@ function Element:New(Config)
 						EndedEvent:Disconnect()
 					end
 
-					EndedEvent = UserInputService.InputEnded:Connect(function(Input)
+					EndedEvent = Creator.AddSignal(UserInputService.InputEnded, function(Input)
 						if
 							Key
 							and (

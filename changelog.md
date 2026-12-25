@@ -1,4 +1,4 @@
-# 1.6.66-gb.1
+# 1.6.66-gb.2
 
 ## Changelog
 
@@ -21,6 +21,8 @@ See [docs/additions.md](docs/additions.md).
 
 ### Fixed
 
+- memory leak: destroying a window now releases the whole library, its elements and callbacks
+- a slider kept running, with an error on every frame, when the window was destroyed while dragging it
 - freeze while creating many elements (the font was applied again to every label)
 - destroyed elements stayed in the theme and font lists
 - `Destroy` removed two elements from the list instead of one

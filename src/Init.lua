@@ -45,7 +45,20 @@ end
 
 local CurInput = WindUI.GenerateGUID()
 
-UserInputService.InputBegan:Connect(function(Input, GameProcessed)
+local LocalPlayer = Players.LocalPlayer or nil
+
+local Package = HttpService:JSONDecode(require("../build/package"))
+if Package then
+	WindUI.Version = Package.version
+end
+
+local KeySystem = require("./components/KeySystem")
+
+local Creator = WindUI.Creator
+
+local New = Creator.New
+
+Creator.AddSignal(UserInputService.InputBegan, function(Input, GameProcessed)
 	--[[if GameProcessed then
 		return
 	end]]
@@ -65,7 +78,7 @@ UserInputService.InputBegan:Connect(function(Input, GameProcessed)
 		end
 	end)
 end)
-UserInputService.InputEnded:Connect(function(Input, GameProcessed)
+Creator.AddSignal(UserInputService.InputEnded, function(Input, GameProcessed)
 	if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
 		if WindUI.CurrentInput and WindUI.CurrentInput ~= CurInput then
 			return
@@ -74,19 +87,6 @@ UserInputService.InputEnded:Connect(function(Input, GameProcessed)
 		WindUI.CurrentInput = nil
 	end
 end)
-
-local LocalPlayer = Players.LocalPlayer or nil
-
-local Package = HttpService:JSONDecode(require("../build/package"))
-if Package then
-	WindUI.Version = Package.version
-end
-
-local KeySystem = require("./components/KeySystem")
-
-local Creator = WindUI.Creator
-
-local New = Creator.New
 
 --local Tween = Creator.Tween
 --local ServicesModule = WindUI.Services

@@ -256,7 +256,9 @@ function Element:New(Config)
 		end
 		if animate then
 			SizeTween = Tween(Main, 0.3, { Size = target }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-			SizeTween.Completed:Connect(function(state)
+			local Completed
+			Completed = Creator.AddSignal(SizeTween.Completed, function(state)
+				Completed:Disconnect()
 				if state == Enum.PlaybackState.Completed then
 					SizeTween = nil
 				end
@@ -881,7 +883,7 @@ function Element:New(Config)
 
 		table.insert(
 			Drag.Connections,
-			UserInputService.InputChanged:Connect(function(changed)
+			Creator.AddSignal(UserInputService.InputChanged, function(changed)
 				if not Drag then
 					return
 				end
@@ -896,7 +898,7 @@ function Element:New(Config)
 		)
 		table.insert(
 			Drag.Connections,
-			UserInputService.InputEnded:Connect(function(ended)
+			Creator.AddSignal(UserInputService.InputEnded, function(ended)
 				if not Drag then
 					return
 				end
@@ -908,7 +910,7 @@ function Element:New(Config)
 				end
 			end)
 		)
-		table.insert(Drag.Connections, RunService.RenderStepped:Connect(UpdateDrag))
+		table.insert(Drag.Connections, Creator.AddSignal(RunService.RenderStepped, UpdateDrag))
 	end
 
 	Creator.AddSignal(Top.MouseButton1Click, function()
@@ -1289,7 +1291,9 @@ function Element:New(Config)
 		})
 		HighlightOutline.ImageTransparency = 0.65
 		local Sweep = Tween(Gradient, 0.75, { Offset = Vector2.new(1, 0) })
-		Sweep.Completed:Connect(function()
+		local Completed
+		Completed = Creator.AddSignal(Sweep.Completed, function()
+			Completed:Disconnect()
 			HighlightOutline.ImageTransparency = 1
 			Gradient:Destroy()
 		end)

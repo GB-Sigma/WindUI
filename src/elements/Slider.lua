@@ -267,7 +267,7 @@ function Element:New(Config)
 						Creator.SafeCallback(Slider.Callback, FormatValue(Value))
 					end
 
-					moveconnection = RunService.RenderStepped:Connect(function()
+					moveconnection = Creator.AddSignal(RunService.RenderStepped, function()
 						local inputPosition = isTouch and input.Position.X or UserInputService:GetMouseLocation().X
 						local delta = math.clamp(
 							(inputPosition - Slider.UIElements.SliderIcon.AbsolutePosition.X)
@@ -290,7 +290,7 @@ function Element:New(Config)
 					end)
 
 					-- release slider
-					releaseconnection = UserInputService.InputEnded:Connect(function(endInput)
+					releaseconnection = Creator.AddSignal(UserInputService.InputEnded, function(endInput)
 						if
 							(
 								endInput.UserInputType == Enum.UserInputType.MouseButton1

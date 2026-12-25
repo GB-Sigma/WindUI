@@ -385,7 +385,7 @@ function TabModule.New(Config, UIScale)
 					end
 
 					updatePosition()
-					MouseConn = Mouse.Move:Connect(updatePosition)
+					MouseConn = Creator.AddSignal(Mouse.Move, updatePosition)
 					ToolTip:Open()
 				end
 			end)

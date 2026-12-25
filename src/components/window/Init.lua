@@ -2048,7 +2048,7 @@ return function(Config)
 
 	local function StartResizeStep()
 		StopResizeStep()
-		ResizeStep = RunService.RenderStepped:Connect(function(dt)
+		ResizeStep = Creator.AddSignal(RunService.RenderStepped, function(dt)
 			local main = Window.UIElements.Main
 			if ResizeTarget and main then
 				local current = main.Size

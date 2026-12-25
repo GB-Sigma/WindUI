@@ -4,7 +4,7 @@
     | |/ |/ / / _ \/ _  / /_/ // /  
     |__/|__/_/_//_/\_,_/\____/___/
     
-    v1.6.66-gb.1  |  2026-12-22  |  Roblox UI Library for scripts
+    v1.6.66-gb.2  |  2026-12-25  |  Roblox UI Library for scripts
     
     Modified version of WindUI by Footagesus (Footages, .ftgs, oftgs)
     Original: https://github.com/Footagesus/WindUI
@@ -25022,6 +25022,31 @@ pcall(function()
 x:Disconnect()
 end)
 end
+
+
+local v={}
+for x in next,p.Objects do
+table.insert(v,x)
+end
+for x in next,p.FontObjects do
+table.insert(v,x)
+end
+for x,z in next,p.LocalizationObjects do
+table.insert(v,z.Object)
+end
+if m and m.UIScaleObj then
+table.insert(v,m.UIScaleObj)
+end
+for x,z in ipairs(v)do
+if typeof(z)=="Instance"then
+pcall(z.Destroy,z)
+end
+end
+
+table.clear(p.Objects)
+table.clear(p.FontObjects)
+table.clear(p.LocalizationObjects)
+table.clear(p.ThemeChangeCallbacks)
 end
 
 local u=setmetatable({},{__mode="k"})
@@ -25031,7 +25056,7 @@ return
 end
 u[v]=true
 local x=pcall(function()
-v.Destroying:Once(function()
+p.AddSignal(v.Destroying,function()
 p.Objects[v]=nil
 p.FontObjects[v]=nil
 end)
@@ -25560,7 +25585,7 @@ J.Y.Offset+O.Y
 end
 
 for N,O in pairs(A)do
-O.InputBegan:Connect(function(P)
+p.AddSignal(O.InputBegan,function(P)
 if not M.CanDraggable or G then
 return
 end
@@ -25588,7 +25613,7 @@ end
 end)
 end
 
-e.InputChanged:Connect(function(N)
+p.AddSignal(e.InputChanged,function(N)
 if not G then
 return
 end
@@ -25607,7 +25632,7 @@ end
 end
 end)
 
-e.InputEnded:Connect(function(N)
+p.AddSignal(e.InputEnded,function(N)
 if not G or m.CurrentInput~=C then
 return
 end
@@ -26682,7 +26707,7 @@ local aa=W[X]
 if not aa then
 aa=Instance.new"NumberValue"
 aa.Value=L[X]
-aa.Changed:Connect(function(ab)
+e.AddSignal(aa.Changed,function(ab)
 L[X]=ab
 Apply()
 end)
@@ -26778,19 +26803,19 @@ end
 
 table.insert(
 Y,
-U.MouseEnter:Connect(function()
+e.AddSignal(U.MouseEnter,function()
 X=true
 end)
 )
 table.insert(
 Y,
-U.MouseLeave:Connect(function()
+e.AddSignal(U.MouseLeave,function()
 X=false
 end)
 )
 table.insert(
 Y,
-U.MouseButton1Click:Connect(function()
+e.AddSignal(U.MouseButton1Click,function()
 if r.Closed then
 return
 end
@@ -27364,7 +27389,7 @@ New=a.load'q'.New
 return[[
 {
     "name": "windui",
-    "version": "1.6.66-gb.1",
+    "version": "1.6.66-gb.2",
     "main": "./dist/main.lua",
     "repository": "https://github.com/GB-Sigma/WindUI",
     "discord": "https://discord.gg/ftgs-development-hub-1300692552005189632",
@@ -28474,13 +28499,13 @@ if not al then
 return
 end
 
-table.insert(ai,al:GetPropertyChangedSignal"CFrame":Connect(render))
-table.insert(ai,al:GetPropertyChangedSignal"ViewportSize":Connect(render))
-table.insert(ai,al:GetPropertyChangedSignal"FieldOfView":Connect(render))
+table.insert(ai,ab.AddSignal(al:GetPropertyChangedSignal"CFrame",render))
+table.insert(ai,ab.AddSignal(al:GetPropertyChangedSignal"ViewportSize",render))
+table.insert(ai,ab.AddSignal(al:GetPropertyChangedSignal"FieldOfView",render))
 task.spawn(render)
 end
 
-ak.Destroying:Connect(function()
+ab.AddSignal(ak.Destroying,function()
 for al,am in ai do
 pcall(function()
 am:Disconnect()
@@ -29476,7 +29501,7 @@ ag.ScrollingEnabled=false
 local at=as.Position.Y
 local au=ag.CanvasPosition.Y
 
-aq=ad.InputChanged:Connect(function(av)
+aq=ae.AddSignal(ad.InputChanged,function(av)
 if
 av.UserInputType==Enum.UserInputType.MouseMovement
 or av.UserInputType==Enum.UserInputType.Touch
@@ -29498,7 +29523,7 @@ Vector2.new(ag.CanvasPosition.X,math.clamp(au+d,0,az))
 end
 end)
 
-ar=ad.InputEnded:Connect(function(av)
+ar=ae.AddSignal(ad.InputEnded,function(av)
 if av.UserInputType==as.UserInputType then
 if ak.CurrentInput and ak.CurrentInput~=ao then
 return
@@ -32476,7 +32501,7 @@ if at then
 at:Disconnect()
 end
 
-at=af.InputChanged:Connect(function(f)
+at=ab.AddSignal(af.InputChanged,function(f)
 if not am.Window.IsToggleDragging then
 return
 end
@@ -32516,7 +32541,7 @@ if au then
 au:Disconnect()
 end
 
-au=af.InputEnded:Connect(function(f)
+au=ab.AddSignal(af.InputEnded,function(f)
 if not am.Window.IsToggleDragging then
 return
 end
@@ -33089,7 +33114,7 @@ ar=aB
 af.SafeCallback(am.Callback,FormatValue(aB))
 end
 
-ao=ae.RenderStepped:Connect(function()
+ao=af.AddSignal(ae.RenderStepped,function()
 local f=an and b.Position.X or ad:GetMouseLocation().X
 local g=math.clamp(
 (f-am.UIElements.SliderIcon.AbsolutePosition.X)
@@ -33112,7 +33137,7 @@ end
 end)
 
 
-ap=ad.InputEnded:Connect(function(f)
+ap=af.AddSignal(ad.InputEnded,function(f)
 if
 (
 f.UserInputType==Enum.UserInputType.MouseButton1
@@ -33651,7 +33676,7 @@ al.UIElements.Keybind.Frame.Frame.TextLabel.Text="..."
 
 
 local ap
-ap=ad.InputBegan:Connect(function(aq)
+ap=ae.AddSignal(ad.InputBegan,function(aq)
 local ar
 
 if aq.UserInputType==Enum.UserInputType.Keyboard then
@@ -33677,7 +33702,7 @@ if ao then
 ao:Disconnect()
 end
 
-ao=ad.InputEnded:Connect(function(as)
+ao=ae.AddSignal(ad.InputEnded,function(as)
 if
 ar
 and(
@@ -36021,7 +36046,7 @@ local N=ay.GenerateGUID()
 
 table.insert(
 aB,
-al.InputChanged:Connect(function(O)
+aa.AddSignal(al.InputChanged,function(O)
 if
 O.UserInputType~=Enum.UserInputType.MouseMovement
 and O.UserInputType~=Enum.UserInputType.Touch
@@ -36041,7 +36066,7 @@ end)
 
 table.insert(
 aB,
-aA.UIElements.SatVibMap.InputBegan:Connect(function(O)
+aa.AddSignal(aA.UIElements.SatVibMap.InputBegan,function(O)
 if
 O.UserInputType~=Enum.UserInputType.MouseButton1
 and O.UserInputType~=Enum.UserInputType.Touch
@@ -36066,7 +36091,7 @@ end)
 
 table.insert(
 aB,
-x.InputBegan:Connect(function(O)
+aa.AddSignal(x.InputBegan,function(O)
 if
 O.UserInputType~=Enum.UserInputType.MouseButton1
 and O.UserInputType~=Enum.UserInputType.Touch
@@ -36092,7 +36117,7 @@ end)
 if J then
 table.insert(
 aB,
-J.InputBegan:Connect(function(O)
+aa.AddSignal(J.InputBegan,function(O)
 if
 O.UserInputType~=Enum.UserInputType.MouseButton1
 and O.UserInputType~=Enum.UserInputType.Touch
@@ -36118,7 +36143,7 @@ end
 
 table.insert(
 aB,
-al.InputEnded:Connect(function(O)
+aa.AddSignal(al.InputEnded,function(O)
 au=nil
 
 if ay.CurrentInput and ay.CurrentInput~=N then
@@ -36449,7 +36474,7 @@ VerticalAlignment="Top",
 
 ao.ElementFrame=av
 
-av.Outline.Top:GetPropertyChangedSignal"AbsoluteSize":Connect(function()
+aa.AddSignal(av.Outline.Top:GetPropertyChangedSignal"AbsoluteSize",function()
 av.Outline.Content.Position=UDim2.new(0,0,0,(av.Outline.Top.AbsoluteSize.Y/an.UIScale)+10)
 
 if ao.Opened then
@@ -37464,8 +37489,10 @@ O=nil
 end
 if P then
 O=an(L,0.3,{Size=S},Enum.EasingStyle.Quint,Enum.EasingDirection.Out)
-O.Completed:Connect(function(T)
-if T==Enum.PlaybackState.Completed then
+local T
+T=al.AddSignal(O.Completed,function(U)
+T:Disconnect()
+if U==Enum.PlaybackState.Completed then
 O=nil
 end
 end)
@@ -38089,7 +38116,7 @@ local aK=aG.UserInputType==Enum.UserInputType.Touch
 
 table.insert(
 b.Connections,
-ag.InputChanged:Connect(function(aL)
+al.AddSignal(ag.InputChanged,function(aL)
 if not b then
 return
 end
@@ -38104,7 +38131,7 @@ end)
 )
 table.insert(
 b.Connections,
-ag.InputEnded:Connect(function(aL)
+al.AddSignal(ag.InputEnded,function(aL)
 if not b then
 return
 end
@@ -38116,7 +38143,7 @@ EndDrag(false)
 end
 end)
 )
-table.insert(b.Connections,aj.RenderStepped:Connect(UpdateDrag))
+table.insert(b.Connections,al.AddSignal(aj.RenderStepped,UpdateDrag))
 end
 
 al.AddSignal(F.MouseButton1Click,function()
@@ -38497,7 +38524,9 @@ Parent=aG,
 })
 aG.ImageTransparency=0.65
 local aJ=an(aI,0.75,{Offset=Vector2.new(1,0)})
-aJ.Completed:Connect(function()
+local aK
+aK=al.AddSignal(aJ.Completed,function()
+aK:Disconnect()
 aG.ImageTransparency=1
 aI:Destroy()
 end)
@@ -39172,7 +39201,7 @@ end
 end
 
 updatePosition()
-az=aj.Move:Connect(updatePosition)
+az=al.AddSignal(aj.Move,updatePosition)
 ax:Open()
 end
 end)
@@ -42231,7 +42260,7 @@ end
 
 local function StartResizeStep()
 StopResizeStep()
-v=aj.RenderStepped:Connect(function(A)
+v=ao.AddSignal(aj.RenderStepped,function(A)
 local B=ax.UIElements.Main
 if u and B then
 local C=B.Size
@@ -42526,36 +42555,6 @@ end
 
 local ap=aa.GenerateGUID()
 
-ao.InputBegan:Connect(function(aq,ar)
-
-
-
-
-task.defer(function()
-if
-aq.UserInputType==Enum.UserInputType.MouseButton1
-or aq.UserInputType==Enum.UserInputType.Touch
-then
-if aa.CurrentInput and aa.CurrentInput~=ap then
-return
-end
-
-aa.CurrentInput=ap
-
-
-end
-end)
-end)
-ao.InputEnded:Connect(function(aq,ar)
-if aq.UserInputType==Enum.UserInputType.MouseButton1 or aq.UserInputType==Enum.UserInputType.Touch then
-if aa.CurrentInput and aa.CurrentInput~=ap then
-return
-end
-
-aa.CurrentInput=nil
-end
-end)
-
 local aq=al.LocalPlayer or nil
 
 local ar=aj:JSONDecode(a.load's')
@@ -42568,6 +42567,36 @@ local as=a.load'w'
 local at=aa.Creator
 
 local au=at.New
+
+at.AddSignal(ao.InputBegan,function(av,aw)
+
+
+
+
+task.defer(function()
+if
+av.UserInputType==Enum.UserInputType.MouseButton1
+or av.UserInputType==Enum.UserInputType.Touch
+then
+if aa.CurrentInput and aa.CurrentInput~=ap then
+return
+end
+
+aa.CurrentInput=ap
+
+
+end
+end)
+end)
+at.AddSignal(ao.InputEnded,function(av,aw)
+if av.UserInputType==Enum.UserInputType.MouseButton1 or av.UserInputType==Enum.UserInputType.Touch then
+if aa.CurrentInput and aa.CurrentInput~=ap then
+return
+end
+
+aa.CurrentInput=nil
+end
+end)
 
 
 

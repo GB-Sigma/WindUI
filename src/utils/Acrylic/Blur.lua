@@ -93,13 +93,13 @@ local function createAcrylicBlur(distance)
 			return
 		end
 
-		table.insert(cleanups, camera:GetPropertyChangedSignal("CFrame"):Connect(render))
-		table.insert(cleanups, camera:GetPropertyChangedSignal("ViewportSize"):Connect(render))
-		table.insert(cleanups, camera:GetPropertyChangedSignal("FieldOfView"):Connect(render))
+		table.insert(cleanups, Creator.AddSignal(camera:GetPropertyChangedSignal("CFrame"), render))
+		table.insert(cleanups, Creator.AddSignal(camera:GetPropertyChangedSignal("ViewportSize"), render))
+		table.insert(cleanups, Creator.AddSignal(camera:GetPropertyChangedSignal("FieldOfView"), render))
 		task.spawn(render)
 	end
 
-	model.Destroying:Connect(function()
+	Creator.AddSignal(model.Destroying, function()
 		for _, item in cleanups do
 			pcall(function()
 				item:Disconnect()

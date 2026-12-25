@@ -419,7 +419,7 @@ function ToastModule.New(Config)
 		if not driver then
 			driver = Instance.new("NumberValue")
 			driver.Value = Alpha[part]
-			driver.Changed:Connect(function(value)
+			Creator.AddSignal(driver.Changed, function(value)
 				Alpha[part] = value
 				Apply()
 			end)
@@ -515,19 +515,19 @@ function ToastModule.New(Config)
 
 	table.insert(
 		Connections,
-		Body.MouseEnter:Connect(function()
+		Creator.AddSignal(Body.MouseEnter, function()
 			Hovered = true
 		end)
 	)
 	table.insert(
 		Connections,
-		Body.MouseLeave:Connect(function()
+		Creator.AddSignal(Body.MouseLeave, function()
 			Hovered = false
 		end)
 	)
 	table.insert(
 		Connections,
-		Body.MouseButton1Click:Connect(function()
+		Creator.AddSignal(Body.MouseButton1Click, function()
 			if Toast.Closed then
 				return
 			end

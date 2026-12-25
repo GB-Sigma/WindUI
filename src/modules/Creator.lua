@@ -165,6 +165,31 @@ function Creator.DisconnectAll()
 			connection:Disconnect()
 		end)
 	end
+
+	-- objects that were never parented to the ScreenGuis are still alive here
+	local leftovers = {}
+	for Object in next, Creator.Objects do
+		table.insert(leftovers, Object)
+	end
+	for Object in next, Creator.FontObjects do
+		table.insert(leftovers, Object)
+	end
+	for _, entry in next, Creator.LocalizationObjects do
+		table.insert(leftovers, entry.Object)
+	end
+	if WindUI and WindUI.UIScaleObj then
+		table.insert(leftovers, WindUI.UIScaleObj)
+	end
+	for _, Object in ipairs(leftovers) do
+		if typeof(Object) == "Instance" then
+			pcall(Object.Destroy, Object)
+		end
+	end
+
+	table.clear(Creator.Objects)
+	table.clear(Creator.FontObjects)
+	table.clear(Creator.LocalizationObjects)
+	table.clear(Creator.ThemeChangeCallbacks)
 end
 
 local Tracked = setmetatable({}, { __mode = "k" })
@@ -174,7 +199,7 @@ local function TrackDestroy(Object)
 	end
 	Tracked[Object] = true
 	local ok = pcall(function()
-		Object.Destroying:Once(function()
+		Creator.AddSignal(Object.Destroying, function()
 			Creator.Objects[Object] = nil
 			Creator.FontObjects[Object] = nil
 		end)
@@ -703,7 +728,7 @@ function Creator.Drag(mainFrame, dragFrames, ondrag)
 	end
 
 	for _, dragFrame in pairs(dragFrames) do
-		dragFrame.InputBegan:Connect(function(input)
+		Creator.AddSignal(dragFrame.InputBegan, function(input)
 			if not DragModule.CanDraggable or dragging then
 				return
 			end
@@ -731,7 +756,7 @@ function Creator.Drag(mainFrame, dragFrames, ondrag)
 		end)
 	end
 
-	UserInputService.InputChanged:Connect(function(input)
+	Creator.AddSignal(UserInputService.InputChanged, function(input)
 		if not dragging then
 			return
 		end
@@ -750,7 +775,7 @@ function Creator.Drag(mainFrame, dragFrames, ondrag)
 		end
 	end)
 
-	UserInputService.InputEnded:Connect(function(input)
+	Creator.AddSignal(UserInputService.InputEnded, function(input)
 		if not dragging or WindUI.CurrentInput ~= CurInput then
 			return
 		end
